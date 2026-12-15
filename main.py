@@ -66,8 +66,8 @@ class Ship(arcade.Sprite):
         self.offset_x = self.speed * math.sin(math.radians(self.angle))
         self.offset_y = self.speed * math.cos(math.radians(self.angle))
 
-        self.center_x += self.offset_x * delta_time
-        self.center_y += self.offset_y * delta_time
+        self.change_x = self.offset_x * delta_time
+        self.change_y = self.offset_y * delta_time
 
         self.angle += self.rotation_speed * delta_time
 
@@ -157,12 +157,12 @@ class Game(arcade.Window):
 
         self.text_batch = Batch()
 
+        self.load_world()
+
         self.physics_engine = arcade.PhysicsEngineSimple(
             self.player,
-            self.bodies_list + self.ships_list
+            self.bodies_list
         )
-
-        self.load_world()
         
         #Буффер клавиш, которые зажаты в данный момент
         self.keys = set()
@@ -234,7 +234,8 @@ class Game(arcade.Window):
             ship.update(delta_time)
         for bullet in self.bullets_list:
             bullet.update(delta_time)
-        
+
+        self.physics_engine.update()
         #Вывод дебаг - информации
         if self.is_debug:
             self.info_text.text = f"""player_pos({round(self.player.center_x, 2)}, {round(self.player.center_y, 2)})
