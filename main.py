@@ -23,6 +23,28 @@ PLANETS_TEXTURES = {
     "peace" : "Terrestrial",
 }
 
+PLANETS_COLORS = {
+    "lifeless" : arcade.color.LIGHT_GRAY,
+    "carlic-lifeless" : arcade.color.WHITE,
+    "enemy" : arcade.color.RED,
+    "peace" : arcade.color.LIGHT_GREEN,
+}
+
+TEXTURES = {}
+SHIP_TEXTURES = {}
+
+for planet_type in PLANETS_TEXTURES.keys():
+    value = PLANETS_TEXTURES[planet_type]
+    TEXTURES[value] = arcade.load_texture(f"assets/planets/Solid/{value}/{value}_01-512x512.png", hit_box_algorithm=arcade.hitbox.algo_detailed)
+
+print(TEXTURES)
+        
+for i in range(4):
+    tex = arcade.load_texture(
+                    f"assets/ship/ship1_{i}.png", hit_box_algorithm=arcade.hitbox.algo_detailed)
+    SHIP_TEXTURES[i] = tex
+
+
 class Bullet(arcade.Sprite):
     MAX_SPEED = 10000
     LIFETIME = 0.4 #Время жизни пули
@@ -32,7 +54,7 @@ class Bullet(arcade.Sprite):
         self.center_x = x
         self.center_y = y
         self.scale = 0.5
-        self.texture = arcade.load_texture(":resources:images/space_shooter/laserBlue01.png", hit_box_algorithm=arcade.hitbox.algo_detailed).rotate_90()
+        self.texture = arcade.load_texture(":resources:images/space_shooter/laserBlue01.png").rotate_90()
         
         self.speed = 1000
 
@@ -63,7 +85,7 @@ class Body(arcade.Sprite):
         self.radius = radius
         self.planet_type = planet_type
         self.seed = seed
-        self.texture = arcade.load_texture(f"assets/planets/Solid/{PLANETS_TEXTURES[self.planet_type]}/{PLANETS_TEXTURES[self.planet_type]}_01-512x512.png", hit_box_algorithm=arcade.hitbox.algo_detailed)
+        self.texture = TEXTURES[PLANETS_TEXTURES[self.planet_type]]
         self.scale = radius / 512
         self.name = name
         self.text_label:arcade.Text = label
@@ -81,11 +103,7 @@ class Ship(arcade.Sprite):
         self.center_y = 0
         self.scale = 1.5
         self.ship_name = "1"
-        self.textures = []
-        for i in range(4):
-            self.textures.append(arcade.load_texture(
-                f"assets/ship/ship{self.ship_name}_{i}.png", hit_box_algorithm=arcade.hitbox.algo_detailed))
-        self.texture = self.textures[0]
+        self.texture = SHIP_TEXTURES[0]
         self.speed = 0
         self.rotation_speed = 0
 
@@ -139,7 +157,7 @@ class Ship(arcade.Sprite):
         if self.health < 0:
             self.health = 0
         self.cur_texture_index = 3 - round(self.health // (self.MAX_HEALTH // 4))
-        self.texture = self.textures[self.cur_texture_index]
+        self.texture = SHIP_TEXTURES[self.cur_texture_index]
 
 class Enemy(Ship):
     def __init__(self, x : int|float, y : int|float, angle : int|float, bullets_list):
@@ -198,6 +216,7 @@ class Game(arcade.Window):
         self.setup_game()
 
     def setup_game(self):
+        
         self.bullets_list: arcade.SpriteList[Bullet] = arcade.SpriteList()
         self.bodies_list: arcade.SpriteList[Body] = arcade.SpriteList(use_spatial_hash=USE_SPRITAL_HASH)
         self.ships_list: arcade.SpriteList[Ship] = arcade.SpriteList()
@@ -206,7 +225,7 @@ class Game(arcade.Window):
 
         self.text_batch = Batch()
 
-        self.load_world(1, 20)
+        self.load_world(562, 20)
 
         self.is_debug = True
         self.info_text = arcade.Text(
@@ -243,6 +262,7 @@ class Game(arcade.Window):
             )
             body.text_label.x = screen_pos[0]
             body.text_label.y = screen_pos[1] + body.height // 2 + 10
+            arcade.draw_circle_filled(screen_pos[0] - body.text_label.rect.width // 2 - 20, screen_pos[1] + body.height // 2 + 10, 18, PLANETS_COLORS[body.planet_type])
 
         self.text_batch.draw()
 

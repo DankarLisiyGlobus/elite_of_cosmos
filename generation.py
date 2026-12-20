@@ -42,7 +42,7 @@ def circles_collide(x1, y1, r1, x2, y2, r2):
     dy = y2 - y1
     return dx * dx + dy * dy <= (r1 + r2) ** 2
 
-def generate_world(seed = 0, bodies = 10, world_size = 2000):
+def generate_world(seed = 0, bodies = 20, world_size = 4000):
     world = [[0, 0, 100, "void", -1, "Точка спавна"]] # добавлена точка спавна игрока, чтобы игрок не появлялся в планете или на ней
     i = 0
     while len(world) - 1 < bodies or i < bodies * 2: # len(world) -1 для того, чтобы не учитывался круг вокруг точки спавна игрока
@@ -53,7 +53,7 @@ def generate_world(seed = 0, bodies = 10, world_size = 2000):
         cy = random.randint(-world_size, world_size)
         planet_type = random.choice(planets_types)
         if planet_type == "lifeless":
-            radius = random.randint(200, 512)
+            radius = random.randint(200, 350)
         if planet_type == "carlic-lifeless":
             radius = random.randint(60, 200)
         if planet_type == "enemy":
