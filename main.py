@@ -32,24 +32,32 @@ PLANETS_COLORS = {
 
 TEXTURES = {}
 SHIP_TEXTURES = {}
+COUNT_SHIP_TEXTURES = 4
+
+STEPS_COUNT = len(PLANETS_TEXTURES.keys()) + COUNT_SHIP_TEXTURES
+STEPS_COUNTER = 0
 
 for planet_type in PLANETS_TEXTURES.keys():
     value = PLANETS_TEXTURES[planet_type]
     TEXTURES[value] = arcade.load_texture(f"assets/planets/Solid/{value}/{value}_01-512x512.png", hit_box_algorithm=arcade.hitbox.algo_detailed)
+    STEPS_COUNTER += 1
+    print(f"Загрузка текстур {round(STEPS_COUNTER / STEPS_COUNT * 100, 2)} %")
 
-print(TEXTURES)
+#print(TEXTURES)
         
-for i in range(4):
+for i in range(COUNT_SHIP_TEXTURES):
     tex = arcade.load_texture(
                     f"assets/ship/ship1_{i}.png", hit_box_algorithm=arcade.hitbox.algo_detailed)
     SHIP_TEXTURES[i] = tex
+    STEPS_COUNTER += 1
+    print(f"Загрузка текстур {round(STEPS_COUNTER / STEPS_COUNT * 100, 2)} %")
 
 
 class Bullet(arcade.Sprite):
     MAX_SPEED = 10000
     LIFETIME = 0.4 #Время жизни пули
 
-    def __init__(self, x : int|float, y : int|float, angle : int|float, damage = 100):
+    def __init__(self, x : int|float, y : int|float, angle : int|float, damage = 100, bodies_list : arcade.SpriteList = arcade.SpriteList()):
         super().__init__()
         self.center_x = x
         self.center_y = y
@@ -64,7 +72,12 @@ class Bullet(arcade.Sprite):
         self.damage = damage
         self.timer = 0
 
+        self.bodies_list = bodies_list
+
     def update(self, delta_time: float):
+        if arcade.check_for_collision_with_list(self, self.bodies_list):
+            self.destroy()
+
         self.timer += delta_time
         if self.timer >= self.LIFETIME:
             self.remove_from_sprite_lists()
@@ -76,6 +89,10 @@ class Bullet(arcade.Sprite):
 
             self.center_x += self.offset_x * delta_time
             self.center_y += self.offset_y * delta_time
+
+    def destroy(self):
+        self.remove_from_sprite_lists()
+        del self
 
 class Body(arcade.Sprite):
     def __init__(self, cx: int, cy: int, radius:int, planet_type:int, seed:int, name = "Body", label = None):
@@ -97,7 +114,7 @@ class Ship(arcade.Sprite):
     KPD_ROTATE = 0.2 #То, на какую долю будет уменьшаться скорость при вращении
     SHOOT_DELAY = 0.2 # Задержка между выстрелами в секундах
 
-    def __init__(self, bullets_list):
+    def __init__(self, bullets_list, bodies_list = arcade.SpriteList()):
         super().__init__()
         self.center_x = 0
         self.center_y = 0
@@ -115,13 +132,14 @@ class Ship(arcade.Sprite):
         self.shoot_timer = 0
         self.health = self.MAX_HEALTH
 
+        self.bodies_list = bodies_list
+
     def update(self, delta_time: float):
         if self.health > 0:
             self.collisions_bullets = arcade.check_for_collision_with_list(self, self.bullets_list)
             for bullet in self.collisions_bullets:
                 self.hit(bullet.damage)
-                bullet.remove_from_sprite_lists()
-                del bullet
+                bullet.destroy()
             self.speed = min(max(self.speed, 0), self.MAX_SPEED) - VOID_DRAG * self.speed * delta_time
             self.rotation_speed = min(max(self.rotation_speed, - self.MAX_ROTATION_SPEED),
                                     self.MAX_ROTATION_SPEED) - VOID_ROTATE_DRAG * self.rotation_speed * delta_time
@@ -149,7 +167,7 @@ class Ship(arcade.Sprite):
         if self.shoot_timer <= 0:
             cx = self.center_x + math.sin(math.radians(self.angle)) * self.width // 2 + 1
             cy = self.center_y + math.cos(math.radians(self.angle)) * self.width // 2 + 1
-            self.bullets_list.append(Bullet(cx, cy, self.angle, damage = damage))
+            self.bullets_list.append(Bullet(cx, cy, self.angle, damage = damage, bodies_list=self.bodies_list))
             self.shoot_timer = self.SHOOT_DELAY
 
     def hit(self, damage: int|float):
@@ -174,8 +192,8 @@ class Enemy(Ship):
 
 class Player(Ship):
     SPEED_FOR_UNMOON = 60
-    def __init__(self, bullets_list):
-        super().__init__(bullets_list)
+    def __init__(self, bullets_list, bodies_list = arcade.SpriteList()):
+        super().__init__(bullets_list, bodies_list)
         self.is_dead = False
         self.mooned_body = None
 
@@ -194,15 +212,22 @@ class Player(Ship):
             self.is_dead = True
             self.remove_from_sprite_lists()
 
+    def respawn(self):
+        self.health = self.MAX_HEALTH
+        self.angle = 0
+        self.rotation_speed = 0
+        self.speed = 0
+        self.center_x, self.center_y = 0, 0
+        self.texture = SHIP_TEXTURES[0]
+        self.shoot_timer = 0
 
 class Game(arcade.Window):
     ROTATION_A = 50 #Ускорение скорости вращения корабля (градусов в секунду)
     A = 50 #Ускорение корабля(пикселей в секунду)
-    SACLE_MOVE_BG = 0.1 # Для эксперементальной функции движения фона
     MAX_SPEED_TO_MOONING = 40
 
     def __init__(self, width, height, title, bg=None):
-        super().__init__(width, height, title, draw_rate=1/MAX_FPS, update_rate=1/MAX_FPS)
+        super().__init__(width, height, title, draw_rate=1/MAX_FPS, update_rate=1/MAX_FPS, resizable=True)
         self.bg = bg
         self.bg_filename = f"assets/background/{self.bg}"
         self.SPRITAL_HASH = True
@@ -220,7 +245,7 @@ class Game(arcade.Window):
         self.bullets_list: arcade.SpriteList[Bullet] = arcade.SpriteList()
         self.bodies_list: arcade.SpriteList[Body] = arcade.SpriteList(use_spatial_hash=USE_SPRITAL_HASH)
         self.ships_list: arcade.SpriteList[Ship] = arcade.SpriteList()
-        self.player = Player(self.bullets_list)
+        self.player = Player(self.bullets_list, self.bodies_list)
         self.ships_list.append(self.player)
 
         self.text_batch = Batch()
@@ -262,7 +287,7 @@ class Game(arcade.Window):
             )
             body.text_label.x = screen_pos[0]
             body.text_label.y = screen_pos[1] + body.height // 2 + 10
-            arcade.draw_circle_filled(screen_pos[0] - body.text_label.rect.width // 2 - 20, screen_pos[1] + body.height // 2 + 10, 18, PLANETS_COLORS[body.planet_type])
+            arcade.draw_circle_filled(screen_pos[0] - body.text_label.rect.width // 2 - 10, screen_pos[1] + body.height // 2 + 10, 5, PLANETS_COLORS[body.planet_type])
 
         self.text_batch.draw()
 
@@ -272,6 +297,7 @@ class Game(arcade.Window):
         arcade.draw_text("LOAD GAME", self.width // 2, self.height //2, font_size=36, anchor_x="center", anchor_y="center")
 
     def on_update(self, delta_time: float):
+
         #Обновление позиции и угла поворота камеры
         self.camera.position = (self.player.center_x, self.player.center_y)
         self.camera.angle = self.player.angle
@@ -292,9 +318,6 @@ class Game(arcade.Window):
         if arcade.key.SPACE in self.keys:
             self.player.shoot()
         
-        #self.background_cx += self.player.offset_x * self.SACLE_MOVE_BG * delta_time
-        #self.background_cy -= self.player.offset_y * self.SACLE_MOVE_BG * delta_time
-
         #Обновление кораблей
         for ship in self.ships_list:
             ship.update(delta_time)
@@ -303,7 +326,7 @@ class Game(arcade.Window):
 
         bodies_on_screen = arcade.get_sprites_in_rect(arcade.XYWH(self.player.center_x, self.player.center_y, SCREEN_DIAGONAL, SCREEN_DIAGONAL), self.bodies_list)
         for body in bodies_on_screen:
-            if arcade.check_for_collision(self.player, body):
+            if arcade.check_for_collision(self.player, body) and not self.player.is_dead:
                 if self.player.mooned_body == None:
                     if self.player.speed > self.MAX_SPEED_TO_MOONING:
                         self.player.hit(self.player.speed * 10)
@@ -339,6 +362,18 @@ is_player_mooned : {self.player.mooned_body != None}
         if key in self.keys:
             self.keys.remove(key)
     #---Обновление буффера keys---
+
+    def on_resize(self, width, height):
+        global SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_DIAGONAL
+        SCREEN_WIDTH, SCREEN_HEIGHT = width, height
+        SCREEN_DIAGONAL = (SCREEN_WIDTH ** 2 + SCREEN_HEIGHT ** 2) ** 0.5
+
+        self.camera.match_window()
+
+        self.background_cx = width // 2
+        self.background_cy = height // 2
+
+        return super().on_resize(width, height)
 
     #В будущем будет загрузка мира
     def load_world(self, seed = 0, bodies = 10, world_size = 1000):
