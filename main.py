@@ -364,6 +364,7 @@ is_player_mooned : {self.player.mooned_body != None}
     #---Обновление буффера keys---
 
     def on_resize(self, width, height):
+        
         global SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_DIAGONAL
         SCREEN_WIDTH, SCREEN_HEIGHT = width, height
         SCREEN_DIAGONAL = (SCREEN_WIDTH ** 2 + SCREEN_HEIGHT ** 2) ** 0.5
