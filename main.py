@@ -14,7 +14,7 @@ USE_SPRITAL_HASH = False
 VOID_DRAG = 0.02
 VOID_ROTATE_DRAG = 0.8
 
-MAX_FPS = 1445
+MAX_FPS = 144
 
 PLANETS_TEXTURES = {
     "lifeless" : "Airless",
