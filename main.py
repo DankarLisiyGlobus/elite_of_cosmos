@@ -3,7 +3,9 @@ import math
 import generation
 import random
 from pyglet.graphics import Batch
-import threading
+
+
+#Проверяю работу двух удаленных репозиториев одновременно
 
 
 SCREEN_WIDTH, SCREEN_HEIGHT = 800, 600
