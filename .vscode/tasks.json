@@ -3,7 +3,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "2push",
+            "label": "Пуш на 2 удаленных",
             "type": "process",
             "command": "python3",
             "args": ["${workspaceFolder}/push.py"],

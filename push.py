@@ -10,7 +10,7 @@ commands = [
     ["git", "add", "."],
     ["git", "commit", "-m", message],
     ["git", "push", "origin", "main"],
-    ["git", "push", "--force", "sourcecraaft", "main:dankar"]
+    ["git", "push", "sourcecraaft", "dankar:dankar"]
 ]
 
 for command in commands:
